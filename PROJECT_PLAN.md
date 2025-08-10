@@ -1,7 +1,7 @@
 # IT Admin Script Generator - Hackathon MVP (3 Hours)
 
 ## Overview
-Minimal viable web app for hackathon: IT admins input environment + task, get OpenAI-generated automation scripts.
+Minimal viable web app for hackathon: IT admins input environment + task, get OpenAI-generated automation scripts. Comparing Claude Code with GPT5 (via cursor)
 
 ## Hackathon MVP Features (Bare Minimum)
 - Simple form: dropdown (MS365/Google) + textarea (task)
