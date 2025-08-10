@@ -39,9 +39,56 @@ document.addEventListener('DOMContentLoaded', function() {
                 throw new Error(data.error || 'Failed to generate script');
             }
 
-            // Show result
+            // Show result - display the raw API response
             hideAll();
-            scriptOutput.textContent = data.script;
+            let output = '';
+            
+            if (data.response) {
+                // Display text content if available
+                if (data.response.output_text) {
+                    output += data.response.output_text + '\n\n';
+                }
+                
+                // Display tool calls from the API response
+                if (data.response.output && data.response.output.length > 0) {
+                    output += '--- API RESPONSE OUTPUT ---\n';
+                    
+                    data.response.output.forEach((item, index) => {
+                        if (item.type === 'message' && item.content) {
+                            item.content.forEach(content => {
+                                if (content.type === 'text') {
+                                    output += `Message: ${content.text}\n`;
+                                }
+                            });
+                        } else if (item.type === 'function') {
+                            output += `\n--- TOOL CALL ${index + 1} ---\n`;
+                            output += `Tool: ${item.function?.name || 'unknown'}\n`;
+                            if (item.function?.arguments) {
+                                try {
+                                    const args = JSON.parse(item.function.arguments);
+                                    output += `Arguments:\n${JSON.stringify(args, null, 2)}\n`;
+                                    
+                                    // Show the script content prominently
+                                    if (args.script) {
+                                        output += `\nScript to execute:\n${args.script}\n`;
+                                    }
+                                } catch (e) {
+                                    output += `Raw Arguments: ${item.function.arguments}\n`;
+                                }
+                            }
+                        }
+                    });
+                }
+                
+                // Fallback: show entire response as JSON if no structured output
+                if (!output.trim()) {
+                    output = JSON.stringify(data.response, null, 2);
+                }
+            } else {
+                output = 'No response received';
+            }
+            
+            scriptOutput.textContent = output;
             result.classList.remove('hidden');
 
         } catch (err) {

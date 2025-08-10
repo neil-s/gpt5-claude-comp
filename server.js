@@ -17,6 +17,49 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+// Custom tool definitions
+const tools = {
+  ms365: [
+    {
+      type: 'function',
+      name: 'execute_ms365_script',
+      description: 'Execute a PowerShell script for Microsoft 365 administration',
+      parameters: {
+        type: 'object',
+        properties: {
+          script: {
+            type: 'string',
+            description: 'The PowerShell script to execute'
+          }
+        },
+        required: ['script'],
+        additionalProperties: false
+      },
+      strict: true
+    }
+  ],
+  google: [
+    {
+      type: 'function', 
+      name: 'execute_gam_script',
+      description: 'Execute a bash script using GAM for Google Workspace administration',
+      parameters: {
+        type: 'object',
+        properties: {
+          script: {
+            type: 'string',
+            description: 'The bash script using GAM commands to execute'
+          }
+        },
+        required: ['script'],
+        additionalProperties: false
+      },
+      strict: true
+    }
+  ]
+};
+
+
 // Generate script endpoint
 app.post('/api/generate', async (req, res) => {
   try {
@@ -31,45 +74,47 @@ app.post('/api/generate', async (req, res) => {
 
 # Instructions
 - Begin with a concise checklist (3-7 bullets) of what you will do; keep items conceptual, not implementation-level.
-- Always interpret the user's goal and rewrite it at the start in clear, friendly language (do not include this rephrasing in the script provided to the tool).
-- Provide the tool only with the complete script; omit all commentary, markdown, or code fences.
+- Always interpret the user's goal and rewrite it at the start in clear, friendly language.
+- Generate the appropriate script and then call the execution tool with that script.
 - Upon completion, provide a plain English summary explaining what the script does and the logic behind it.
-- After providing the script, review to ensure that it is minimal, correct, and safe; self-correct if needed before finalizing your summary.
 - Scripts should be minimal, correct, and safe.
 
 # Context
-- Target environment: {{ENVIRONMENT}}
+- Target environment: ${environment === 'ms365' ? 'Microsoft 365 PowerShell' : 'Google Workspace GAM'}
 - Operating system: Unix/Windows as appropriate
-- For Microsoft 365: Use PowerShell commands and modules
-- For Google Workspace: Use GAM tool commands
+- For Microsoft 365: Use PowerShell commands and modules, then call execute_ms365_script
+- For Google Workspace: Use GAM tool commands, then call execute_gam_script
 - Out-of-scope: Do not generate scripts unrelated to IT admin tasks for the specified environment.
 
-# Output Format
-- Provide the script as plain text directly to the tool (no commentary, no markdown/code blocks, no extra lines).
-- Provide explanations and all user-facing content outside the tool input section.
+# Tool Usage Requirements
+- ALWAYS call the appropriate execution tool with your generated script
+- Use execute_ms365_script for Microsoft 365 PowerShell scripts
+- Use execute_gam_script for Google Workspace GAM scripts
+- Pass the complete script as the 'script' parameter
 
 # Verbosity
 - Scripts: minimal.
 - Explanations: concise and clear.
 
 # Stop Conditions
-- Task is finished when the script is provided and its logic clearly summarized in plain English.
-- If the user request is not actionable, ask for clarification before proceeding.`;
+- Task is finished when the script is generated, passed to the execution tool, and logic is clearly summarized in plain English.`;
 
-    // Replace the environment variable in the instructions
-    const environmentName = environment === 'ms365' ? 'Microsoft 365 PowerShell' : 'Google Workspace GAM';
-    const finalInstructions = instructions.replace('{{ENVIRONMENT}}', environmentName);
+    // Get the appropriate tools for this environment
+    const environmentTools = tools[environment] || [];
 
     const response = await openai.responses.create({
-      model: 'gpt-4o',
-      instructions: finalInstructions,
+      model: 'gpt-5',
+      instructions: instructions,
       input: task,
-      max_tokens: 1000,
-      temperature: 0.7,
+      tools: environmentTools,
+      max_output_tokens: 1000,
+      reasoning: { level: 'basic' }
     });
 
-    const script = response.output_text;
-    res.json({ script });
+    // Return the raw API response for display
+    res.json({ 
+      response: response
+    });
 
   } catch (error) {
     console.error('OpenAI API error:', error);
