@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Admin Script Generator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>IT Admin Script Generator</h1>
+        <p>Generate automation scripts for Microsoft 365 and Google Workspace</p>
+        
+        <form id="scriptForm">
+            <div class="form-group">
+                <label for="environment">Environment:</label>
+                <select id="environment" required>
+                    <option value="">Select environment...</option>
+                    <option value="ms365">Microsoft 365</option>
+                    <option value="google">Google Workspace</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="task">Task Description:</label>
+                <textarea id="task" rows="4" placeholder="e.g., Create a new user neil@joinrollout.ai with default permissions" required></textarea>
+            </div>
+            
+            <button type="submit" id="generateBtn">Generate Script</button>
+        </form>
+        
+        <div id="loading" class="loading hidden">Generating script...</div>
+        
+        <div id="result" class="result hidden">
+            <h3>Generated Script:</h3>
+            <pre id="scriptOutput"></pre>
+            <button id="copyBtn">Copy to Clipboard</button>
+        </div>
+        
+        <div id="error" class="error hidden"></div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
