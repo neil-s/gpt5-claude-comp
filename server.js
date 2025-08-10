@@ -26,30 +26,49 @@ app.post('/api/generate', async (req, res) => {
       return res.status(400).json({ error: 'Environment and task are required' });
     }
 
-    const prompt = `Generate a ${environment} script for: ${task}
+    const instructions = `# Role and Objective
+- Generate minimal and safe scripts for IT admin tasks in the specified environment, tailored to user requests.
 
-Environment: ${environment === 'ms365' ? 'Microsoft 365 PowerShell' : 'Google Workspace Apps Script'}
-Task: ${task}
+# Instructions
+- Begin with a concise checklist (3-7 bullets) of what you will do; keep items conceptual, not implementation-level.
+- Always interpret the user's goal and rewrite it at the start in clear, friendly language (do not include this rephrasing in the script provided to the tool).
+- Provide the tool only with the complete script; omit all commentary, markdown, or code fences.
+- Upon completion, provide a plain English summary explaining what the script does and the logic behind it.
+- After providing the script, review to ensure that it is minimal, correct, and safe; self-correct if needed before finalizing your summary.
+- Scripts should be minimal, correct, and safe.
 
-Provide executable code with comments.`;
+# Context
+- Target environment: {{ENVIRONMENT}}
+- Operating system: Unix/Windows as appropriate
+- For Microsoft 365: Use PowerShell commands and modules
+- For Google Workspace: Use GAM tool commands
+- Out-of-scope: Do not generate scripts unrelated to IT admin tasks for the specified environment.
 
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
-      messages: [
-        {
-          role: 'system',
-          content: 'You are an expert IT administrator who generates clean, executable scripts for common administrative tasks.'
-        },
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
+# Output Format
+- Provide the script as plain text directly to the tool (no commentary, no markdown/code blocks, no extra lines).
+- Provide explanations and all user-facing content outside the tool input section.
+
+# Verbosity
+- Scripts: minimal.
+- Explanations: concise and clear.
+
+# Stop Conditions
+- Task is finished when the script is provided and its logic clearly summarized in plain English.
+- If the user request is not actionable, ask for clarification before proceeding.`;
+
+    // Replace the environment variable in the instructions
+    const environmentName = environment === 'ms365' ? 'Microsoft 365 PowerShell' : 'Google Workspace GAM';
+    const finalInstructions = instructions.replace('{{ENVIRONMENT}}', environmentName);
+
+    const response = await openai.responses.create({
+      model: 'gpt-4o',
+      instructions: finalInstructions,
+      input: task,
       max_tokens: 1000,
       temperature: 0.7,
     });
 
-    const script = completion.choices[0].message.content;
+    const script = response.output_text;
     res.json({ script });
 
   } catch (error) {
